@@ -61,9 +61,9 @@ async def send_question(message: Message, state: FSMContext):
         return
 
     if test_type == "diagnostic":
-        filename = f"q{current_question:02}.jpg"
+        filename = f"q{current_question:02}.png"
     else:
-        filename = f"f{current_question:02}.jpg"
+        filename = f"f{current_question:02}.png"
 
     photo_path = QUESTIONS_DIR / filename
 
