@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from aiogram import Bot, Dispatcher, Router, F
-from aiogram.filters import CommandStart
+from aiogram.filters import CommandStart, StateFilter
 from aiogram.fsm.context import FSMContext
 from aiogram.fsm.state import StatesGroup, State
 from aiogram.fsm.storage.memory import MemoryStorage
@@ -125,13 +125,32 @@ async def finish_test(message: Message, state: FSMContext):
     await state.clear()
 
 
-@router.message(CommandStart())
+@router.message(CommandStart(), StateFilter(TestState.taking_test))
+async def start_during_test(message: Message, state: FSMContext):
+    await message.answer(
+        "⚠️ Siz hozir testni ishlayapsiz.\n\n"
+        "Iltimos, testni oxirigacha yakunlang.\n"
+        "Agar testni qaytadan boshlamoqchi bo‘lsangiz, /cancel yuboring."
+    )
+
+
+@router.message(CommandStart(), StateFilter(None))
 async def start_handler(message: Message, state: FSMContext):
     await state.clear()
     await message.answer(main_menu_text())
 
 
-@router.message(F.text == "1")
+@router.message(F.text == "/cancel", StateFilter(TestState.taking_test))
+async def cancel_test(message: Message, state: FSMContext):
+    await state.clear()
+    await message.answer(
+        "❌ Test bekor qilindi.\n\n"
+        "Bosh menyuga qaytdingiz."
+    )
+    await message.answer(main_menu_text())
+
+
+@router.message(F.text == "1", StateFilter(None))
 async def start_diagnostic_test(message: Message, state: FSMContext):
     await state.set_state(TestState.taking_test)
     await state.update_data(
@@ -150,7 +169,7 @@ async def start_diagnostic_test(message: Message, state: FSMContext):
     await send_question(message, state)
 
 
-@router.message(F.text == "2")
+@router.message(F.text == "2", StateFilter(None))
 async def start_president_test(message: Message, state: FSMContext):
     await state.set_state(TestState.taking_test)
     await state.update_data(
@@ -169,7 +188,7 @@ async def start_president_test(message: Message, state: FSMContext):
     await send_question(message, state)
 
 
-@router.message(F.text == "3")
+@router.message(F.text == "3", StateFilter(None))
 async def contacts_handler(message: Message):
     await message.answer(contacts_text())
 
@@ -198,7 +217,7 @@ async def receive_answer(message: Message, state: FSMContext):
     await send_question(message, state)
 
 
-@router.message()
+@router.message(StateFilter(None))
 async def unknown_message(message: Message):
     await message.answer(
         "Iltimos, menyudan birini tanlang:\n\n"
